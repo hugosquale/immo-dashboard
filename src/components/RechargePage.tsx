@@ -1,4 +1,4 @@
-const LIEN_RECHARGE = "https://whop.com/checkout/plan_QNCPJN4IbMF7d";
+const LIEN_RECHARGE = "https://whop.com/checkout/plan_iNGOyDfjfsNqg";
 
 export default function RechargePage() {
   return (
