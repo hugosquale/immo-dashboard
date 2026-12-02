@@ -9,7 +9,6 @@ import SellersPanel from "@/components/SellersPanel";
 import RecoPage from "@/components/RecoPage";
 import HomeScreen from "@/components/HomeScreen";
 import RecommandationsMenu from "@/components/RecommandationsMenu";
-import AdminPage from "@/components/AdminPage";
 import RechargePage from "@/components/RechargePage";
 import SellersDetailPage from "@/components/SellersDetailPage";
 import { FICHES } from "@/lib/recommandations";
@@ -154,20 +153,6 @@ function Application() {
             >
               Changer
             </button>
-            <button
-              type="button"
-              onClick={() => setVolet("admin")}
-              title="Administration"
-              aria-label="Administration"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition hover:bg-[var(--surface-hover)] ${
-                volet === "admin" ? "text-[var(--accent-blue)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"
-              }`}
-            >
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-                <path d="M19.4 13.5a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V19.5a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H4.5a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H10.5a1.65 1.65 0 0 0 1-1.51V4.5a2 2 0 1 1 4 0v.09c0 .67.39 1.27 1 1.51.59.25 1.27.12 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V10c.24.6.84 1 1.51 1h.09a2 2 0 1 1 0 4h-.09c-.67 0-1.27.4-1.51 1Z" />
-              </svg>
-            </button>
           </div>
         </div>
       </header>
@@ -183,7 +168,6 @@ function Application() {
             <SellersDetailPage />
           </>
         )}
-        {volet === "admin" && <AdminPage />}
         {volet === "recharge" && <RechargePage />}
 
         {FICHES.map((f) => volet === f.cle && <RecoPage key={f.cle} fiche={f} />)}
