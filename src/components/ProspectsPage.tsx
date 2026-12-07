@@ -22,6 +22,7 @@ interface Prospect {
   motif: string;
   livraison: string;
   steps: Record<Etape, boolean | null>;
+  note: string;
 }
 
 const ETAPES: { cle: Etape; label: string }[] = [
@@ -38,24 +39,28 @@ const PROSPECTS_FICTIFS: Prospect[] = [
     typeBien: "Maison", superficie: "120 m²", ville: "Ville-Exemple", localisation: "Quartier des Tilleuls", distanceKm: 6.4,
     projetVente: "Dans les 3 mois", disponibilite: "En soirée", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
     steps: { repondu: true, rdv: true, mandat: null, vente: null },
+    note: "Rendez-vous prévu jeudi à 14h chez eux. Ils hésitent encore entre deux agences, à relancer lundi pour savoir s'ils ont décidé.",
   },
   {
     leadKey: "demo-2", date: "03/12/2026 16:05:51", nom: "Dominique Modèle", telephone: "06 00 00 00 02", email: "dominique.modele@example.com",
     typeBien: "Appartement", superficie: "68 m²", ville: "Exempleville", localisation: "Centre-ville", distanceKm: 12.1,
     projetVente: "Dès que possible", disponibilite: "Toute la journée", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
     steps: { repondu: true, rdv: true, mandat: true, vente: null },
+    note: "Mandat signé en exclusivité.",
   },
   {
     leadKey: "demo-3", date: "28/11/2026 09:12:07", nom: "Alex Fictif", telephone: "06 00 00 00 03", email: "alex.fictif@example.com",
     typeBien: "Terrain", superficie: "850 m²", ville: "Démoville", localisation: "Lotissement du Lac", distanceKm: 18.9,
     projetVente: "Dans l'année", disponibilite: "Le week-end", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
     steps: { repondu: false, rdv: null, mandat: null, vente: null },
+    note: "",
   },
   {
     leadKey: "demo-4", date: "19/11/2026 14:30:44", nom: "Sam Test", telephone: "06 00 00 00 04", email: "",
     typeBien: "Maison", superficie: "95 m²", ville: "Testcity", localisation: "", distanceKm: null,
     projetVente: "", disponibilite: "", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
     steps: { repondu: null, rdv: null, mandat: null, vente: null },
+    note: "",
   },
 ];
 
@@ -100,7 +105,40 @@ function Detail({ label, valeur }: { label: string; valeur: string }) {
   );
 }
 
-function CarteProspect({ p, onEtape }: { p: Prospect; onEtape: (etape: Etape, v: boolean | null) => void }) {
+/** Note libre du client sur ce prospect : enregistrée quand il quitte le champ. */
+function NoteChamp({ valeur, onEnregistrer }: { valeur: string; onEnregistrer: (note: string) => Promise<boolean> }) {
+  const [texte, setTexte] = useState(valeur);
+  const [etat, setEtat] = useState<"" | "envoi" | "ok" | "erreur">("");
+  async function enregistrer() {
+    if (texte.trim() === valeur.trim()) return;
+    setEtat("envoi");
+    setEtat((await onEnregistrer(texte)) ? "ok" : "erreur");
+  }
+  return (
+    <div className="mt-1 flex flex-col gap-1.5 border-t border-[var(--border)] pt-3">
+      <label className="flex items-center justify-between text-sm font-semibold text-[var(--foreground)]">
+        Note
+        <span className="text-xs font-normal text-[var(--muted)]">
+          {etat === "envoi" ? "Enregistrement…" : etat === "ok" ? "Enregistré ✓" : etat === "erreur" ? "Non enregistré, réessayez" : ""}
+        </span>
+      </label>
+      <textarea
+        value={texte}
+        onChange={(e) => {
+          setTexte(e.target.value);
+          setEtat("");
+        }}
+        onBlur={enregistrer}
+        maxLength={2000}
+        rows={3}
+        placeholder="Écrivez ce que vous voulez sur ce prospect…"
+        className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--accent-blue)]"
+      />
+    </div>
+  );
+}
+
+function CarteProspect({ p, onEtape, onNote }: { p: Prospect; onEtape: (etape: Etape, v: boolean | null) => void; onNote: (note: string) => Promise<boolean> }) {
   return (
     <li className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--card-shadow)]">
       <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
@@ -143,6 +181,7 @@ function CarteProspect({ p, onEtape }: { p: Prospect; onEtape: (etape: Etape, v:
               <OuiNon valeur={p.steps[e.cle]} onChange={(v) => onEtape(e.cle, v)} />
             </div>
           ))}
+          <NoteChamp valeur={p.note} onEnregistrer={onNote} />
         </div>
       </div>
     </li>
@@ -194,6 +233,28 @@ export default function ProspectsPage({ onSessionExpiree, apercu = false }: { on
         appliquer(avant);
         setAlerte(e instanceof Error ? e.message : "Enregistrement impossible.");
       });
+  }
+
+  /** Enregistre la note d'un prospect ; renvoie false si l'enregistrement a échoué. */
+  async function changerNote(leadKey: string, note: string): Promise<boolean> {
+    setAlerte(null);
+    if (apercu) {
+      setProspects((liste) => liste?.map((p) => (p.leadKey === leadKey ? { ...p, note } : p)) ?? null);
+      return true;
+    }
+    try {
+      const r = await fetch("/api/prospects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadKey, note }),
+      });
+      if (r.status === 401) setExpiree(true);
+      if (!r.ok) throw new Error();
+      setProspects((liste) => liste?.map((p) => (p.leadKey === leadKey ? { ...p, note } : p)) ?? null);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   const visibles = useMemo(() => {
@@ -255,7 +316,7 @@ export default function ProspectsPage({ onSessionExpiree, apercu = false }: { on
       ) : (
         <ul className="flex flex-col gap-4">
           {visibles.map((p) => (
-            <CarteProspect key={p.leadKey} p={p} onEtape={(etape, v) => changerEtape(p.leadKey, etape, v)} />
+            <CarteProspect key={p.leadKey} p={p} onEtape={(etape, v) => changerEtape(p.leadKey, etape, v)} onNote={(note) => changerNote(p.leadKey, note)} />
           ))}
         </ul>
       )}

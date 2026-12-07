@@ -87,4 +87,6 @@ export interface ProspectCrm {
   motif: string;
   livraison: string;
   steps: Record<Etape, boolean | null>;
+  /** Note libre du client sur ce prospect. */
+  note: string;
 }

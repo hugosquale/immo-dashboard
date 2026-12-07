@@ -38,11 +38,19 @@ export async function POST(request: NextRequest) {
   const leadKey = typeof corps?.leadKey === "string" ? corps.leadKey : "";
   const step = corps?.step as Etape;
   const value = corps?.value;
-  if (!leadKey || !ETAPES.includes(step) || !(value === true || value === false || value === null)) {
+  // Soit la note libre du prospect, soit une étape (oui / non).
+  const note = typeof corps?.note === "string" && corps?.step === undefined ? corps.note : null;
+  if (!leadKey) return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
+  if (note !== null) {
+    if (note.length > 4000) return NextResponse.json({ error: "Note trop longue." }, { status: 400 });
+  } else if (!ETAPES.includes(step) || !(value === true || value === false || value === null)) {
     return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
   }
   try {
-    await appelCrm("/api/assistant/prospects", { method: "POST", corps: { clientKey: s.k, leadKey, step, value } });
+    await appelCrm("/api/assistant/prospects", {
+      method: "POST",
+      corps: note !== null ? { clientKey: s.k, leadKey, note } : { clientKey: s.k, leadKey, step, value },
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return erreur(e);
