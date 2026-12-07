@@ -9,7 +9,7 @@
 
 import { FICHES } from "./recommandations";
 import { cleIdentite, rapprocher, type Connu } from "./identite";
-import { estEquipeInterne } from "./equipeInterne";
+import { cleEmail, estEquipeInterne } from "./equipeInterne";
 import {
   ONGLET_UTILISATEURS,
   ONGLET_JOURNAL,
@@ -29,6 +29,15 @@ export interface Utilisateur {
   connexions: number;
   /** Pourcentage lu, par clé de fiche. */
   progression: Record<string, number>;
+  /** Connexion par email (CRM relié) : l'email saisi. La clé vaut alors « mail:<email> ». */
+  email?: string;
+  /** Client du CRM confirmé (« Prénom — Agence »), rangé dans la colonne Nom du Sheet. */
+  client?: string;
+}
+
+/** Complète email et client d'après la clé, pour un utilisateur relu du Sheet ou de la mémoire. */
+function avecEmail(u: Utilisateur): Utilisateur {
+  return u.cle.startsWith("mail:") ? { ...u, email: u.cle.slice(5), client: u.nom } : u;
 }
 
 const PAGES = FICHES.map((f) => f.cle);
@@ -104,7 +113,7 @@ async function charger(): Promise<Map<string, { u: Utilisateur; ligne: number }>
       });
       resultat.set(l[0], {
         ligne: i + 2,
-        u: {
+        u: avecEmail({
           cle: l[0],
           prenom: l[1] ?? "",
           nom: l[2] ?? "",
@@ -112,7 +121,7 @@ async function charger(): Promise<Map<string, { u: Utilisateur; ligne: number }>
           derniere: l[4] ?? "",
           connexions: Number(l[5] ?? 0) || 0,
           progression,
-        },
+        }),
       });
     });
 
@@ -228,6 +237,49 @@ export async function connecter(prenom: string, nom: string): Promise<{ utilisat
   await enregistrer(u, 0);
   await journal(u, saisie, "première connexion");
   return { utilisateur: u, rapproche: false };
+}
+
+/**
+ * Connexion par email, une fois le client confirmé par le CRM : la clé est l'email (pas de
+ * rapprochement approximatif), le Sheet garde le prénom saisi et le client en colonne Nom.
+ */
+export async function connecterParEmail(email: string, prenom: string, client: string): Promise<Utilisateur> {
+  const cle = cleEmail(email);
+  const maintenant = new Date().toISOString();
+  const base = { email: email.trim().toLowerCase(), client, prenom: prenom.trim(), nom: client };
+
+  // équipe interne : accès normal, aucune trace (voir equipeInterne.ts)
+  if (estEquipeInterne(cle)) {
+    return {
+      cle,
+      ...base,
+      premiere: maintenant,
+      derniere: maintenant,
+      connexions: 1,
+      progression: Object.fromEntries(PAGES.map((c) => [c, 0])),
+    };
+  }
+
+  const tous = await charger();
+  const entree = tous.get(cle);
+  if (entree) {
+    const u: Utilisateur = { ...entree.u, ...base, derniere: maintenant, connexions: entree.u.connexions + 1 };
+    await enregistrer(u, entree.ligne);
+    await journal(u, `${prenom} ${email}`.trim(), "connexion");
+    return u;
+  }
+
+  const u: Utilisateur = {
+    cle,
+    ...base,
+    premiere: maintenant,
+    derniere: maintenant,
+    connexions: 1,
+    progression: Object.fromEntries(PAGES.map((c) => [c, 0])),
+  };
+  await enregistrer(u, 0);
+  await journal(u, `${prenom} ${email}`.trim(), "première connexion");
+  return u;
 }
 
 /** Enregistre une progression de lecture. Ne redescend jamais le pourcentage déjà atteint. */

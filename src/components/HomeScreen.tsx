@@ -33,6 +33,24 @@ const BoltIcon: ReactNode = (
   <path d="M13 2 5 13.5h5l-1 8.5 8-14h-5l1-6Z" fill="currentColor" stroke="none" strokeLinejoin="round" />
 );
 
+const ProspectsIcon: ReactNode = (
+  <>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+    <circle cx="17" cy="9.5" r="2.4" opacity="0.6" />
+    <path d="M15.8 14.6c2.3.1 4 1.6 4.6 4.4" opacity="0.6" />
+  </>
+);
+
+/** Carte réservée aux clients identifiés par le CRM : leurs prospects. */
+const CARTE_PROSPECTS: Carte = {
+  cle: "prospects",
+  titre: "Mes prospects",
+  accroche: "Les prospects que Squale vous a envoyés, et leur suivi.",
+  icone: ProspectsIcon,
+  grad: "linear-gradient(145deg, #5ee0a8 0%, #12b36f 45%, #06703f 100%)",
+};
+
 interface Carte {
   cle: string;
   titre: string;
@@ -110,7 +128,14 @@ function CarteCategorie({ carte, onClick, delai }: { carte: Carte; onClick: () =
   );
 }
 
-export default function HomeScreen({ onNavigate }: { onNavigate: (volet: string) => void }) {
+export default function HomeScreen({
+  onNavigate,
+  avecProspects = false,
+}: {
+  onNavigate: (volet: string) => void;
+  /** Client identifié par le CRM : la carte « Mes prospects » passe en premier, sur toute la largeur. */
+  avecProspects?: boolean;
+}) {
   return (
     <div className="tech-grid relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-8">
       <div className="relative flex w-full max-w-3xl flex-col items-center">
@@ -124,8 +149,13 @@ export default function HomeScreen({ onNavigate }: { onNavigate: (volet: string)
         </header>
 
         <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
+          {avecProspects && (
+            <div className="grid sm:col-span-2">
+              <CarteCategorie carte={CARTE_PROSPECTS} onClick={() => onNavigate(CARTE_PROSPECTS.cle)} delai={0} />
+            </div>
+          )}
           {CARTES.map((carte, i) => (
-            <CarteCategorie key={carte.cle} carte={carte} onClick={() => onNavigate(carte.cle)} delai={0.06 * i} />
+            <CarteCategorie key={carte.cle} carte={carte} onClick={() => onNavigate(carte.cle)} delai={0.06 * (i + (avecProspects ? 1 : 0))} />
           ))}
         </div>
       </div>

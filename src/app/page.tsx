@@ -10,10 +10,12 @@ import RecoPage from "@/components/RecoPage";
 import HomeScreen from "@/components/HomeScreen";
 import RecommandationsMenu from "@/components/RecommandationsMenu";
 import RechargePage from "@/components/RechargePage";
+import ProspectsPage from "@/components/ProspectsPage";
 import SellersDetailPage from "@/components/SellersDetailPage";
 import { FICHES } from "@/lib/recommandations";
 import SuiviProvider, { useSuivi } from "@/components/SuiviProvider";
 import LoginGate from "@/components/LoginGate";
+import { estEmailInterne } from "@/lib/equipeInterne";
 import { getCachedAnalysis, setCachedAnalysis } from "@/lib/cache";
 import { EXAMPLE_INPUT, EXAMPLE_RESULT } from "@/lib/exampleResult";
 import type { AnalysisInput, AnalysisResult } from "@/lib/types";
@@ -113,6 +115,9 @@ function Application() {
   if (!pret) return <div className="min-h-screen bg-white" />;
   if (!utilisateur) return <LoginGate />;
 
+  // « Mes prospects » : seulement pour un client identifié par le CRM (pas l'équipe interne)
+  const avecProspects = Boolean(utilisateur.email) && !estEmailInterne(utilisateur.email ?? "");
+
   return (
     <div className="flex w-full min-h-screen flex-col">
       {volet === "analyse" ? (
@@ -143,7 +148,7 @@ function Application() {
 
           <div className="flex shrink-0 items-center gap-2 border-l border-[var(--border)] pl-4">
             <span className="hidden text-sm font-semibold text-[var(--foreground)] sm:inline">
-              {utilisateur.prenom} {utilisateur.nom}
+              {utilisateur.email ? (utilisateur.client ?? utilisateur.prenom) : `${utilisateur.prenom} ${utilisateur.nom}`}
             </span>
             <button
               type="button"
@@ -158,7 +163,8 @@ function Application() {
       </header>
 
       <div key={volet} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
-        {volet === "accueil" && <HomeScreen onNavigate={setVolet} />}
+        {volet === "accueil" && <HomeScreen onNavigate={setVolet} avecProspects={avecProspects} />}
+        {volet === "prospects" && avecProspects && <ProspectsPage onSessionExpiree={deconnecter} />}
         {volet === "recommandations" && (
           <RecommandationsMenu progression={utilisateur.progression} onNavigate={setVolet} />
         )}

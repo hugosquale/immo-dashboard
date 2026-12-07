@@ -18,6 +18,20 @@ const EQUIPE_INTERNE = new Set<string>([
   cleIdentite("Hugo", "Venant"),
 ]);
 
+/** Domaines des adresses de l'équipe (connexion par email, quand le CRM est relié). */
+const DOMAINES_INTERNES = ["squaleimmobilier.com", "squale.ai"];
+
+export function estEmailInterne(email: string): boolean {
+  const domaine = email.trim().toLowerCase().split("@")[1] ?? "";
+  return DOMAINES_INTERNES.includes(domaine);
+}
+
+/** Clé d'identité d'une connexion par email (voir connecterParEmail). */
+export function cleEmail(email: string): string {
+  return `mail:${email.trim().toLowerCase()}`;
+}
+
 export function estEquipeInterne(cle: string): boolean {
+  if (cle.startsWith("mail:")) return estEmailInterne(cle.slice(5));
   return EQUIPE_INTERNE.has(cle);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export interface Utilisateur {
   cle: string;
@@ -10,12 +10,26 @@ export interface Utilisateur {
   derniere: string;
   connexions: number;
   progression: Record<string, number>;
+  /** Connexion par email (CRM relié). */
+  email?: string;
+  /** Client du CRM confirmé, « Prénom — Agence » (« Équipe Squale » pour l'équipe interne). */
+  client?: string;
+}
+
+export interface Identification {
+  interne?: boolean;
+  trouve?: boolean;
+  libelle?: string;
 }
 
 interface Contexte {
   utilisateur: Utilisateur | null;
   pret: boolean;
   archivage: boolean;
+  /** true : connexion par prénom + email reliée au CRM ; false : ancienne connexion par prénom + nom. */
+  modeCrm: boolean;
+  identifier: (prenom: string, email: string) => Promise<Identification>;
+  connecterEmail: (prenom: string, email: string) => Promise<void>;
   connecter: (prenom: string, nom: string) => Promise<void>;
   deconnecter: () => void;
   signaler: (page: string, pourcentage: number) => void;
@@ -78,15 +92,43 @@ export function useSuivi(): Contexte {
   return ctx;
 }
 
+async function poster<T>(corps: Record<string, unknown>): Promise<T> {
+  const reponse = await fetch("/api/suivi", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+  const data = await reponse.json().catch(() => null);
+  if (!reponse.ok) throw new Error(data?.error ?? "Connexion impossible.");
+  return data as T;
+}
+
 export default function SuiviProvider({ children }: { children: React.ReactNode }) {
-  const utilisateur = useSyncExternalStore(sabonner, lireStockage, () => null);
+  const stocke = useSyncExternalStore(sabonner, lireStockage, () => null);
   // faux pendant le rendu serveur et l'hydratation, vrai ensuite
-  const pret = useSyncExternalStore(
+  const hydrate = useSyncExternalStore(
     sabonner,
     () => true,
     () => false
   );
   const [archivage, setArchivage] = useState(false);
+  // mode de connexion, demandé au serveur (le secret du CRM n'est connu que de lui)
+  const [modeCrm, setModeCrm] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let actif = true;
+    fetch("/api/suivi")
+      .then((r) => r.json())
+      .then((d: { crm?: boolean }) => actif && setModeCrm(Boolean(d.crm)))
+      .catch(() => actif && setModeCrm(false));
+    return () => {
+      actif = false;
+    };
+  }, []);
+
+  const pret = hydrate && modeCrm !== null;
+  // CRM relié : une session ouverte avec l'ancienne connexion (sans email) doit se reconnecter
+  const utilisateur = modeCrm && stocke && !stocke.email ? null : stocke;
 
   // dernier pourcentage envoyé par page, pour ne pas inonder le serveur
   const envoye = useRef<Record<string, number>>({});
@@ -114,9 +156,26 @@ export default function SuiviProvider({ children }: { children: React.ReactNode 
     [memoriser]
   );
 
+  const identifier = useCallback(
+    (prenom: string, email: string) => poster<Identification>({ action: "identifier", prenom, email }),
+    []
+  );
+
+  const connecterEmail = useCallback(
+    async (prenom: string, email: string) => {
+      const data = await poster<{ utilisateur: Utilisateur; archivage: boolean }>({ action: "connexion-email", prenom, email });
+      envoye.current = { ...data.utilisateur.progression };
+      setArchivage(data.archivage);
+      memoriser(data.utilisateur);
+    },
+    [memoriser]
+  );
+
   const deconnecter = useCallback(() => {
     envoye.current = {};
     memoriser(null);
+    // efface aussi le cookie de session client (« Mes prospects »)
+    poster({ action: "deconnexion" }).catch(() => {});
   }, [memoriser]);
 
   const signaler = useCallback(
@@ -148,7 +207,9 @@ export default function SuiviProvider({ children }: { children: React.ReactNode 
   );
 
   return (
-    <SuiviContext.Provider value={{ utilisateur, pret, archivage, connecter, deconnecter, signaler }}>
+    <SuiviContext.Provider
+      value={{ utilisateur, pret, archivage, modeCrm: modeCrm === true, identifier, connecterEmail, connecter, deconnecter, signaler }}
+    >
       {children}
     </SuiviContext.Provider>
   );
