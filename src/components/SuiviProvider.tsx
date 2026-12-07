@@ -14,6 +14,8 @@ export interface Utilisateur {
   email?: string;
   /** Client du CRM confirmé, « Prénom — Agence » (« Équipe Squale » pour l'équipe interne). */
   client?: string;
+  /** false : email que le CRM ne connaissait pas à la connexion (pas de « Mes prospects » tant qu'il n'est pas ajouté). */
+  crm?: boolean;
 }
 
 export interface Identification {
@@ -170,6 +172,20 @@ export default function SuiviProvider({ children }: { children: React.ReactNode 
     },
     [memoriser]
   );
+
+  // Compte créé alors que le CRM ne connaissait pas l'email : dès que l'ingénieur l'a ajouté, le lien se fait
+  // tout seul à l'ouverture suivante (même clé, même historique de lecture), sans nouvelle connexion.
+  const rattachementTente = useRef(false);
+  const attendRattachement = modeCrm === true && stocke?.crm === false;
+  const prenomAttente = stocke?.prenom ?? "";
+  const emailAttente = stocke?.email ?? "";
+  useEffect(() => {
+    if (!attendRattachement || !emailAttente || rattachementTente.current) return;
+    rattachementTente.current = true;
+    identifier(prenomAttente, emailAttente)
+      .then((r) => (r.trouve ? connecterEmail(prenomAttente, emailAttente) : undefined))
+      .catch(() => {});
+  }, [attendRattachement, prenomAttente, emailAttente, identifier, connecterEmail]);
 
   const deconnecter = useCallback(() => {
     envoye.current = {};

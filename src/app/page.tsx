@@ -116,7 +116,7 @@ function Application() {
   if (!utilisateur) return <LoginGate />;
 
   // « Mes prospects » : pour un client identifié par le CRM ; l'équipe interne y voit un aperçu fictif.
-  const avecProspects = Boolean(utilisateur.email);
+  const avecProspects = Boolean(utilisateur.email) && utilisateur.crm !== false;
   const apercuProspects = estEmailInterne(utilisateur.email ?? "");
 
   return (

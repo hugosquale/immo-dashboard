@@ -71,7 +71,8 @@ function ConnexionEmail() {
       const r = await identifier(prenom.trim(), email.trim());
       if (r.interne) return connecterEmail(prenom.trim(), email.trim());
       if (r.trouve && r.libelle) setLibelle(r.libelle);
-      else setErreur(MESSAGE_INGENIEUR);
+      // Pas encore dans le CRM : le compte est créé quand même, le lien se fera quand l'ingénieur l'ajoutera.
+      else return connecterEmail(prenom.trim(), email.trim());
     });
   }
 

@@ -6,6 +6,25 @@ import { COOKIE_CLIENT, DUREE_SESSION_S, creerSession } from "@/lib/sessionClien
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Libellé rangé dans la colonne Nom du Sheet pour un email que le CRM ne connaît pas encore : l'ingénieur le repère. */
+const A_AJOUTER = "À ajouter au CRM";
+
+/* Le site est public : sans garde-fou, n'importe qui pourrait remplir le Sheet de faux comptes. Au plus
+   10 comptes créés par heure et par adresse IP (en mémoire : un redémarrage remet à zéro, sans conséquence). */
+const CREATIONS_MAX = 10;
+const creations = new Map<string, number[]>();
+function creationAutorisee(request: Request): boolean {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "inconnue";
+  const maintenant = Date.now();
+  const recentes = (creations.get(ip) ?? []).filter((t) => maintenant - t < 3_600_000);
+  if (recentes.length >= CREATIONS_MAX) {
+    creations.set(ip, recentes);
+    return false;
+  }
+  creations.set(ip, [...recentes, maintenant]);
+  return true;
+}
+
 /** Mode de connexion : par email, relié au CRM, dès que le secret partagé est configuré. */
 export async function GET() {
   return NextResponse.json({ crm: crmConfigure() });
@@ -48,9 +67,20 @@ export async function POST(request: Request) {
         return reponse;
       }
       const client = await identifierClient(id.email);
-      if (!client) return NextResponse.json({ error: "Compte introuvable. Contactez votre ingénieur." }, { status: 404 });
+      if (!client) {
+        // Pas encore dans le CRM : on lui crée quand même son compte (une ligne dans le Sheet de suivi, clé =
+        // l'email). Quand l'ingénieur l'ajoutera au CRM avec cet email, le lien se fait tout seul : même clé,
+        // même historique de lecture. Pas de « Mes prospects » d'ici là.
+        if (!creationAutorisee(request)) {
+          return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard ou contactez votre ingénieur Squale." }, { status: 429 });
+        }
+        const utilisateur = await connecterParEmail(id.email, id.prenom, A_AJOUTER);
+        const reponse = NextResponse.json({ utilisateur: { ...utilisateur, crm: false }, archivage: archivageActif() });
+        reponse.cookies.delete(COOKIE_CLIENT);
+        return reponse;
+      }
       const utilisateur = await connecterParEmail(id.email, id.prenom, client.label);
-      const reponse = NextResponse.json({ utilisateur, archivage: archivageActif() });
+      const reponse = NextResponse.json({ utilisateur: { ...utilisateur, crm: true }, archivage: archivageActif() });
       reponse.cookies.set(COOKIE_CLIENT, creerSession(client.clientKey, id.email), {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
