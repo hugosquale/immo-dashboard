@@ -31,6 +31,34 @@ const ETAPES: { cle: Etape; label: string }[] = [
   { cle: "vente", label: "Vente réalisée" },
 ];
 
+/** Aperçu pour l'équipe interne : des prospects inventés (noms, numéros et emails fictifs), rien n'est enregistré. */
+const PROSPECTS_FICTIFS: Prospect[] = [
+  {
+    leadKey: "demo-1", date: "05/12/2026 10:42:18", nom: "Camille Exemple", telephone: "06 00 00 00 01", email: "camille.exemple@example.com",
+    typeBien: "Maison", superficie: "120 m²", ville: "Ville-Exemple", localisation: "Quartier des Tilleuls", distanceKm: 6.4,
+    projetVente: "Dans les 3 mois", disponibilite: "En soirée", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
+    steps: { repondu: true, rdv: true, mandat: null, vente: null },
+  },
+  {
+    leadKey: "demo-2", date: "03/12/2026 16:05:51", nom: "Dominique Modèle", telephone: "06 00 00 00 02", email: "dominique.modele@example.com",
+    typeBien: "Appartement", superficie: "68 m²", ville: "Exempleville", localisation: "Centre-ville", distanceKm: 12.1,
+    projetVente: "Dès que possible", disponibilite: "Toute la journée", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
+    steps: { repondu: true, rdv: true, mandat: true, vente: null },
+  },
+  {
+    leadKey: "demo-3", date: "28/11/2026 09:12:07", nom: "Alex Fictif", telephone: "06 00 00 00 03", email: "alex.fictif@example.com",
+    typeBien: "Terrain", superficie: "850 m²", ville: "Démoville", localisation: "Lotissement du Lac", distanceKm: 18.9,
+    projetVente: "Dans l'année", disponibilite: "Le week-end", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
+    steps: { repondu: false, rdv: null, mandat: null, vente: null },
+  },
+  {
+    leadKey: "demo-4", date: "19/11/2026 14:30:44", nom: "Sam Test", telephone: "06 00 00 00 04", email: "",
+    typeBien: "Maison", superficie: "95 m²", ville: "Testcity", localisation: "", distanceKm: null,
+    projetVente: "", disponibilite: "", typeLead: "Vendeur", source: "Facebook", motif: "", livraison: "",
+    steps: { repondu: null, rdv: null, mandat: null, vente: null },
+  },
+];
+
 /** « 21/08/2026 13:40:02 » → « 21/08/2026 ». */
 const jour = (date: string) => date.split(" ")[0];
 
@@ -122,14 +150,15 @@ function CarteProspect({ p, onEtape }: { p: Prospect; onEtape: (etape: Etape, v:
 }
 
 /** « Mes prospects » : les prospects livrés par Squale à l'agence du client, avec leur suivi. */
-export default function ProspectsPage({ onSessionExpiree }: { onSessionExpiree: () => void }) {
-  const [prospects, setProspects] = useState<Prospect[] | null>(null);
+export default function ProspectsPage({ onSessionExpiree, apercu = false }: { onSessionExpiree: () => void; /** Équipe interne : prospects fictifs, rien n'est lu ni enregistré. */ apercu?: boolean }) {
+  const [prospects, setProspects] = useState<Prospect[] | null>(apercu ? PROSPECTS_FICTIFS : null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [alerte, setAlerte] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
   const [expiree, setExpiree] = useState(false);
 
   useEffect(() => {
+    if (apercu) return;
     let actif = true;
     fetch("/api/prospects", { cache: "no-store" })
       .then(async (r) => {
@@ -143,7 +172,7 @@ export default function ProspectsPage({ onSessionExpiree }: { onSessionExpiree: 
     return () => {
       actif = false;
     };
-  }, []);
+  }, [apercu]);
 
   function changerEtape(leadKey: string, etape: Etape, valeur: boolean | null) {
     const avant = prospects?.find((p) => p.leadKey === leadKey)?.steps[etape] ?? null;
@@ -151,6 +180,7 @@ export default function ProspectsPage({ onSessionExpiree }: { onSessionExpiree: 
       setProspects((liste) => liste?.map((p) => (p.leadKey === leadKey ? { ...p, steps: { ...p.steps, [etape]: v } } : p)) ?? null);
     appliquer(valeur);
     setAlerte(null);
+    if (apercu) return; // aperçu : les clics ne changent que l'écran
     fetch("/api/prospects", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -193,6 +223,12 @@ export default function ProspectsPage({ onSessionExpiree }: { onSessionExpiree: 
           />
         )}
       </header>
+
+      {apercu && (
+        <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Aperçu réservé à l&apos;équipe Squale : ces prospects sont fictifs et rien n&apos;est enregistré. Un client connecté avec son email voit ses vrais prospects.
+        </p>
+      )}
 
       {alerte && <p className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{alerte}</p>}
 

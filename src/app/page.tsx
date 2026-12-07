@@ -115,8 +115,9 @@ function Application() {
   if (!pret) return <div className="min-h-screen bg-white" />;
   if (!utilisateur) return <LoginGate />;
 
-  // « Mes prospects » : seulement pour un client identifié par le CRM (pas l'équipe interne)
-  const avecProspects = Boolean(utilisateur.email) && !estEmailInterne(utilisateur.email ?? "");
+  // « Mes prospects » : pour un client identifié par le CRM ; l'équipe interne y voit un aperçu fictif.
+  const avecProspects = Boolean(utilisateur.email);
+  const apercuProspects = estEmailInterne(utilisateur.email ?? "");
 
   return (
     <div className="flex w-full min-h-screen flex-col">
@@ -164,7 +165,7 @@ function Application() {
 
       <div key={volet} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
         {volet === "accueil" && <HomeScreen onNavigate={setVolet} avecProspects={avecProspects} />}
-        {volet === "prospects" && avecProspects && <ProspectsPage onSessionExpiree={deconnecter} />}
+        {volet === "prospects" && avecProspects && <ProspectsPage onSessionExpiree={deconnecter} apercu={apercuProspects} />}
         {volet === "recommandations" && (
           <RecommandationsMenu progression={utilisateur.progression} onNavigate={setVolet} />
         )}
