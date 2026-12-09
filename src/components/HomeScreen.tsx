@@ -62,7 +62,7 @@ interface Carte {
 const CARTES: Carte[] = [
   {
     cle: "vendeurs",
-    titre: "Chers vendeurs",
+    titre: "Plaquette commerciale",
     accroche: "Les bons acheteurs, trouvés grâce à notre IA.",
     icone: RadarIcon,
     grad: "linear-gradient(145deg, #5cb0ff 0%, #0d7bec 45%, #0043a0 100%)",

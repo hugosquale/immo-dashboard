@@ -1,4 +1,4 @@
-/* Détail de "Chers vendeurs" : les slides originales du support, telles
+/* Détail de "Plaquette commerciale" : les slides originales du support, telles
    quelles (pages 2 à 6 du PDF — la page 1 est omise car elle duplique ce
    qui est déjà affiché sur l'écran principal). */
 

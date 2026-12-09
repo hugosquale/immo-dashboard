@@ -148,7 +148,7 @@ export const FICHES: Fiche[] = [
           "Une étude de marché locale : prix au m² récents dans le quartier, ventes comparables, délais de vente.",
           "Votre présentation d'agence (méthode, résultats, avis clients).",
           "Le guide « Comment l'IA trouve votre acheteur » fourni par Squale, en version imprimée ou sur tablette.",
-          "Votre Squale Assistant, ouvert sur l'onglet « Chers vendeurs », prêt à être montré en direct.",
+          "Votre Squale Assistant, ouvert sur l'onglet « Plaquette commerciale », prêt à être montré en direct.",
         ],
       },
       {
@@ -157,7 +157,7 @@ export const FICHES: Fiche[] = [
         titre: "À montrer",
         items: [
           "Comment fonctionne la recherche d'acheteurs : l'IA identifie des acheteurs potentiels, ils sont qualifiés (projet, budget, secteur, délai), puis vous les recevez.",
-          "L'onglet « Chers vendeurs » du Squale Assistant : pour montrer au vendeur, concrètement, comment on trouve l'acheteur de son bien.",
+          "L'onglet « Plaquette commerciale » du Squale Assistant : pour montrer au vendeur, concrètement, comment on trouve l'acheteur de son bien.",
           "Votre plan d'action pour SON bien : où il sera diffusé, quel profil d'acheteur est visé, quel suivi vous lui proposez.",
         ],
       },
@@ -167,7 +167,7 @@ export const FICHES: Fiche[] = [
         titre: "Déroulé conseillé",
         items: [
           "Visite du bien et écoute du projet (motivations, délai, attentes).",
-          "Présentation de votre méthode + démonstration via l'onglet « Chers vendeurs ».",
+          "Présentation de votre méthode + démonstration via l'onglet « Plaquette commerciale ».",
           "Estimation argumentée (avec les comparables).",
           "Proposition de mandat et prochaines étapes.",
         ],
