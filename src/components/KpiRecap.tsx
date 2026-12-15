@@ -191,7 +191,11 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
     };
   }, [apercu]);
 
-  if (erreur || !resume) return null; // pas de recap plutôt qu'un bloc en erreur : la page reste utilisable
+  if (erreur) return null; // pas de recap plutôt qu'un bloc en erreur : la page reste utilisable
+
+  const charge = resume !== null;
+  const chiffre = (valeur: number) =>
+    charge ? valeur : <span className="inline-block h-7 w-10 animate-shimmer rounded-lg align-middle" />;
 
   return (
     <div className="animate-fade-in-up w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--card-shadow)] sm:p-6">
@@ -203,17 +207,17 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
         <dl className="flex flex-col justify-center gap-4 lg:w-64 lg:shrink-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
           <div>
             <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur qualifié dans votre secteur</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.clics}</dd>
+            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{chiffre(resume?.clics ?? 0)}</dd>
           </div>
           <div>
             <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur filtré par nos 6 qualifications</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.resultats}</dd>
+            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{chiffre(resume?.resultats ?? 0)}</dd>
           </div>
           <div>
             <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur filtré souhaitant être rappelé</dt>
             <dd className="mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold text-[var(--foreground)]">
-              {resume.prospects}
-              {resume.prospects > 0 && resume.clics === 0 && resume.resultats === 0 && (
+              {chiffre(resume?.prospects ?? 0)}
+              {charge && resume.prospects > 0 && resume.clics === 0 && resume.resultats === 0 && (
                 <span className="rounded-full bg-[var(--accent-green-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-green)]">
                   Bonus
                 </span>
@@ -223,7 +227,7 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
         </dl>
 
         <div className="flex shrink-0 flex-col items-center justify-center gap-1 lg:border-l lg:border-[var(--border)] lg:pl-6">
-          <JaugeSvg valeur={resume.jaugeDepense} />
+          {charge ? <JaugeSvg valeur={resume.jaugeDepense} /> : <div className="h-[58px] w-[100px] animate-shimmer rounded-full" />}
         </div>
       </div>
     </div>
