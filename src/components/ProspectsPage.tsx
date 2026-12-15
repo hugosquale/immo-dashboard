@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import KpiRecap from "./KpiRecap";
 
 type Etape = "repondu" | "rdv" | "mandat" | "vente";
 
@@ -33,7 +34,7 @@ const ETAPES: { cle: Etape; label: string }[] = [
 ];
 
 /** Aperçu pour l'équipe interne : des prospects inventés (noms, numéros et emails fictifs), rien n'est enregistré. */
-const PROSPECTS_FICTIFS: Prospect[] = [
+export const PROSPECTS_FICTIFS: Prospect[] = [
   {
     leadKey: "demo-1", date: "05/12/2026 10:42:18", nom: "Camille Exemple", telephone: "06 00 00 00 01", email: "camille.exemple@example.com",
     typeBien: "Maison", superficie: "120 m²", ville: "Ville-Exemple", localisation: "Quartier des Tilleuls", distanceKm: 6.4,
@@ -284,6 +285,10 @@ export default function ProspectsPage({ onSessionExpiree, apercu = false }: { on
           />
         )}
       </header>
+
+      <div className="mb-6">
+        <KpiRecap apercu={apercu} />
+      </div>
 
       {apercu && (
         <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">

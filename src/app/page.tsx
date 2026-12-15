@@ -164,7 +164,7 @@ function Application() {
       </header>
 
       <div key={volet} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
-        {volet === "accueil" && <HomeScreen onNavigate={setVolet} avecProspects={avecProspects} />}
+        {volet === "accueil" && <HomeScreen onNavigate={setVolet} avecProspects={avecProspects} apercu={apercuProspects} />}
         {volet === "prospects" && avecProspects && <ProspectsPage onSessionExpiree={deconnecter} apercu={apercuProspects} />}
         {volet === "recommandations" && (
           <RecommandationsMenu progression={utilisateur.progression} onNavigate={setVolet} />

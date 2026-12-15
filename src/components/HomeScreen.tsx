@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import KpiRecap from "./KpiRecap";
 
 /* Icônes des 4 catégories, dans un repère 0–24, en blanc sur la pastille
    dégradée de chaque carte. */
@@ -131,10 +132,13 @@ function CarteCategorie({ carte, onClick, delai }: { carte: Carte; onClick: () =
 export default function HomeScreen({
   onNavigate,
   avecProspects = false,
+  apercu = false,
 }: {
   onNavigate: (volet: string) => void;
   /** Client identifié par le CRM : la carte « Mes prospects » passe en premier, sur toute la largeur. */
   avecProspects?: boolean;
+  /** Équipe interne : récap KPI fictif, cohérent avec l'aperçu de « Mes prospects ». */
+  apercu?: boolean;
 }) {
   return (
     <div className="tech-grid relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-8">
@@ -147,6 +151,12 @@ export default function HomeScreen({
             Par où commencer ?
           </h1>
         </header>
+
+        {avecProspects && (
+          <div className="mb-6 w-full">
+            <KpiRecap apercu={apercu} />
+          </div>
+        )}
 
         <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
           {avecProspects && (
