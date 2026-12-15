@@ -75,15 +75,15 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         <dl className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeurs intéressés trouvés</dt>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur qualifié dans votre secteur</dt>
             <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.clics}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Personnes très intéressées</dt>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur filtré par nos 6 qualifications</dt>
             <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.resultats}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Personnes très intéressées et qualifiées</dt>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeur filtré souhaitant être rappelé</dt>
             <dd className="mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold text-[var(--foreground)]">
               {resume.prospects}
               {resume.prospects > 0 && resume.clics === 0 && resume.resultats === 0 && (
