@@ -34,7 +34,7 @@ const ETAPES: { cle: Etape; label: string }[] = [
 ];
 
 /** Aperçu pour l'équipe interne : des prospects inventés (noms, numéros et emails fictifs), rien n'est enregistré. */
-export const PROSPECTS_FICTIFS: Prospect[] = [
+const PROSPECTS_FICTIFS: Prospect[] = [
   {
     leadKey: "demo-1", date: "05/12/2026 10:42:18", nom: "Camille Exemple", telephone: "06 00 00 00 01", email: "camille.exemple@example.com",
     typeBien: "Maison", superficie: "120 m²", ville: "Ville-Exemple", localisation: "Quartier des Tilleuls", distanceKm: 6.4,

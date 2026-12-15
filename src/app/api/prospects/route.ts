@@ -22,11 +22,13 @@ export async function GET(request: NextRequest) {
   const s = session(request);
   if (!s) return NextResponse.json({ error: "Session expirée : reconnectez-vous." }, { status: 401 });
   try {
-    const data = await appelCrm<{ agency: string | null; prospects: ProspectCrm[]; depensePub: number }>(
-      `/api/assistant/prospects?clientKey=${encodeURIComponent(s.k)}`
-    );
+    const data = await appelCrm<{
+      agency: string | null;
+      prospects: ProspectCrm[];
+      stats: { jaugeDepense: number; clics: number; resultats: number };
+    }>(`/api/assistant/prospects?clientKey=${encodeURIComponent(s.k)}`);
     return NextResponse.json(
-      { agence: data.agency, prospects: data.prospects, depensePub: data.depensePub },
+      { agence: data.agency, prospects: data.prospects, stats: data.stats },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (e) {

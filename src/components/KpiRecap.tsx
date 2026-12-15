@@ -1,47 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PROSPECTS_FICTIFS } from "./ProspectsPage";
 
-type Etape = "repondu" | "rdv" | "mandat" | "vente";
-interface ProspectEtapes {
-  steps: Record<Etape, boolean | null>;
+interface StatsCrm {
+  jaugeDepense: number;
+  clics: number;
+  resultats: number;
 }
 
 interface Resume {
-  total: number;
-  tauxReponse: number;
-  rdv: number;
-  mandat: number;
-  vente: number;
-  depensePub: number;
+  prospects: number;
+  clics: number;
+  resultats: number;
+  jaugeDepense: number;
 }
 
-const DEPENSE_FICTIVE = 134.2;
-
-function resumer(prospects: ProspectEtapes[], depensePub: number): Resume {
-  const total = prospects.length;
-  const compte = (e: Etape) => prospects.filter((p) => p.steps[e] === true).length;
-  const repondu = compte("repondu");
-  return {
-    total,
-    tauxReponse: total > 0 ? Math.round((repondu / total) * 100) : 0,
-    rdv: compte("rdv"),
-    mandat: compte("mandat"),
-    vente: compte("vente"),
-    depensePub,
-  };
-}
-
-/**
- * La jauge recommence à 0 tous les 240 € dépensés (un « cycle » = une tranche de budget publicitaire) :
- * 240 € dépensés affiche 300 (jauge pleine), 241 € repart de presque 0.
- */
-function valeurJauge(depensePub: number): number {
-  if (depensePub <= 0) return 0;
-  const reste = depensePub % 240;
-  return (reste === 0 ? 240 : reste) * (300 / 240);
-}
+const DEMO: Resume = { prospects: 4, clics: 58, resultats: 9, jaugeDepense: 168 };
 
 function JaugeSvg({ valeur }: { valeur: number }) {
   const pct = Math.max(0, Math.min(300, valeur)) / 300;
@@ -67,9 +41,9 @@ function JaugeSvg({ valeur }: { valeur: number }) {
   );
 }
 
-/** Récap KPI + jauge de dépense publicitaire, affiché sur l'accueil et « Mes prospects » d'un client relié au CRM. */
+/** Récap KPI (funnel Meta Ads → prospects qualifiés) + jauge de dépense publicitaire, sur l'accueil et « Mes prospects » d'un client relié au CRM. */
 export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
-  const [resume, setResume] = useState<Resume | null>(apercu ? resumer(PROSPECTS_FICTIFS, DEPENSE_FICTIVE) : null);
+  const [resume, setResume] = useState<Resume | null>(apercu ? DEMO : null);
   const [erreur, setErreur] = useState(false);
 
   useEffect(() => {
@@ -80,7 +54,13 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
         const d = await r.json().catch(() => null);
         if (!actif) return;
         if (!r.ok) throw new Error();
-        setResume(resumer(d.prospects ?? [], Number(d.depensePub) || 0));
+        const stats: StatsCrm = d.stats ?? { jaugeDepense: 0, clics: 0, resultats: 0 };
+        setResume({
+          prospects: Array.isArray(d.prospects) ? d.prospects.length : 0,
+          clics: stats.clics,
+          resultats: stats.resultats,
+          jaugeDepense: stats.jaugeDepense,
+        });
       })
       .catch(() => actif && setErreur(true));
     return () => {
@@ -90,37 +70,26 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
 
   if (erreur || !resume) return null; // pas de recap plutôt qu'un bloc en erreur : la page reste utilisable
 
-  const resteCycle = resume.depensePub <= 0 ? 0 : resume.depensePub % 240 === 0 ? 240 : resume.depensePub % 240;
-
   return (
     <div className="animate-fade-in-up w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--card-shadow)] sm:p-6">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-        <dl className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-5">
+        <dl className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Prospects</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.total}</dd>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Vendeurs intéressés trouvés</dt>
+            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.clics}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Taux de réponse</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.tauxReponse}%</dd>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Personnes très intéressées</dt>
+            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.resultats}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">RDV</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.rdv}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Mandats</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.mandat}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Ventes</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.vente}</dd>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Personnes très intéressées et qualifiées</dt>
+            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.prospects}</dd>
           </div>
         </dl>
 
         <div className="flex shrink-0 flex-col items-center gap-1 sm:border-l sm:border-[var(--border)] sm:pl-6">
-          <JaugeSvg valeur={valeurJauge(resume.depensePub)} />
-          <p className="text-xs font-semibold text-[var(--muted)]">{resteCycle.toFixed(2).replace(".", ",")} € / 240 €</p>
+          <JaugeSvg valeur={resume.jaugeDepense} />
         </div>
       </div>
     </div>
