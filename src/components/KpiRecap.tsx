@@ -113,9 +113,9 @@ const GENERATEURS: (() => Ligne)[] = [
 ];
 
 const STATUT_STYLE: Record<Statut, { label: string; classe: string }> = {
-  succes: { label: "Réussi", classe: "text-[#4ade80]" },
-  en_cours: { label: "En cours", classe: "text-[#fb923c]" },
-  ignore: { label: "Ignoré", classe: "text-[#9ca3af]" },
+  succes: { label: "Réussi", classe: "text-[var(--accent-green)]" },
+  en_cours: { label: "En cours", classe: "text-[var(--warning)]" },
+  ignore: { label: "Ignoré", classe: "text-[var(--muted-2)]" },
 };
 
 const MAX_LIGNES = 60;
@@ -152,12 +152,12 @@ function JournalActivite() {
     <div
       ref={scrollRef}
       aria-hidden
-      className="h-40 w-full overflow-y-auto rounded-2xl bg-[#0b0f14] p-3 font-mono text-[11px] leading-relaxed sm:h-full"
+      className="h-44 w-full shrink-0 grow-0 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 font-mono text-[11px] leading-relaxed"
     >
       {lignes.map((l) => (
         <div key={l.id} className="animate-fade-in-up flex items-start gap-2 py-0.5">
           <span className={`shrink-0 font-semibold ${STATUT_STYLE[l.statut].classe}`}>[{STATUT_STYLE[l.statut].label}]</span>
-          <span className="text-[#cbd5e1]">{l.texte}</span>
+          <span className="text-[var(--muted)]">{l.texte}</span>
         </div>
       ))}
     </div>
