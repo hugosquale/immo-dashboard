@@ -84,7 +84,14 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
           </div>
           <div>
             <dt className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Personnes très intéressées et qualifiées</dt>
-            <dd className="mt-0.5 text-2xl font-bold text-[var(--foreground)]">{resume.prospects}</dd>
+            <dd className="mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold text-[var(--foreground)]">
+              {resume.prospects}
+              {resume.prospects > 0 && resume.clics === 0 && resume.resultats === 0 && (
+                <span className="rounded-full bg-[var(--accent-green-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-green)]">
+                  Bonus
+                </span>
+              )}
+            </dd>
           </div>
         </dl>
 
