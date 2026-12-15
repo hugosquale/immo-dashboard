@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       const id = lireIdentite(corps);
       if (!id) return NextResponse.json({ error: "Prénom et email valides requis." }, { status: 400 });
       if (estEmailInterne(id.email)) return NextResponse.json({ interne: true });
-      const client = await identifierClient(id.email);
+      const client = await identifierClient(id.prenom, id.email, false);
       return NextResponse.json(client ? { trouve: true, libelle: client.label } : { trouve: false });
     }
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         reponse.cookies.delete(COOKIE_CLIENT);
         return reponse;
       }
-      const client = await identifierClient(id.email);
+      const client = await identifierClient(id.prenom, id.email, true);
       if (!client) {
         // Pas encore dans le CRM : on lui crée quand même son compte (une ligne dans le Sheet de suivi, clé =
         // l'email). Quand l'ingénieur l'ajoutera au CRM avec cet email, le lien se fait tout seul : même clé,

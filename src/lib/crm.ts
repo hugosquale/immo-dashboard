@@ -56,11 +56,20 @@ export interface ClientCrm {
   label: string;
 }
 
-/** Le client du suivi dont c'est l'email, ou null. */
-export async function identifierClient(email: string): Promise<ClientCrm | null> {
+/**
+ * Le client du suivi dont c'est l'email, ou — à défaut — un client unique très probablement le même
+ * (nom/agence proches) : dans ce second cas, le CRM répond quand même avec un `label`, pour que
+ * l'appelant pose la question « Êtes-vous bien … ? » avant toute connexion, comme pour un email exact.
+ *
+ * `confirmer` doit valoir `true` uniquement sur l'appel qui suit un « Oui, c'est moi » de la personne :
+ * c'est seulement alors que le CRM mémorise ce rapprochement sur la fiche du client (pour qu'il/elle
+ * se reconnecte directement la prochaine fois). Sur le premier appel, qui sert seulement à poser la
+ * question, `confirmer` doit valoir `false`.
+ */
+export async function identifierClient(prenom: string, email: string, confirmer: boolean): Promise<ClientCrm | null> {
   const r = await appelCrm<{ found: boolean; client?: ClientCrm }>("/api/assistant/identifier", {
     method: "POST",
-    corps: { email },
+    corps: { prenom, email, confirmer },
   });
   return r.found && r.client ? r.client : null;
 }
