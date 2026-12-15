@@ -164,6 +164,57 @@ function JournalActivite() {
   );
 }
 
+/** Rangée décorative : les outils que l'IA « utilise » pour chercher et publier. */
+function LogosOutils() {
+  return (
+    <div aria-hidden className="mt-3 flex items-center gap-2">
+      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-black text-[13px] text-white">✦</div>
+      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#da7756] text-[13px] text-white">✳</div>
+      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1877F2] text-[13px] font-bold text-white">f</div>
+      <div
+        className="flex h-7 w-7 items-center justify-center rounded-full"
+        style={{ background: "linear-gradient(135deg, #f58529, #dd2a7b, #8134af, #515bd4)" }}
+      >
+        <span className="h-3 w-3 rounded-full border-2 border-white" />
+      </div>
+      <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[13px] font-bold text-[#4285F4]">
+        G
+      </div>
+      <div className="flex items-center gap-0.5 px-1">
+        <span className="h-1 w-1 rounded-full bg-[var(--muted-2)]" />
+        <span className="h-1 w-1 rounded-full bg-[var(--muted-2)]" />
+        <span className="h-1 w-1 rounded-full bg-[var(--muted-2)]" />
+      </div>
+    </div>
+  );
+}
+
+/** Compteur décoratif qui bouge comme le journal d'activité — purement visuel, sans lien avec un usage réel. */
+function CompteurTokens() {
+  const [tokens, setTokens] = useState(() => 2000 + Math.floor(Math.random() * 8000));
+
+  useEffect(() => {
+    let actif = true;
+    let minuteur: ReturnType<typeof setTimeout>;
+    function tick() {
+      if (!actif) return;
+      setTokens(2000 + Math.floor(Math.random() * 8000));
+      minuteur = setTimeout(tick, 900 + Math.random() * 2100);
+    }
+    minuteur = setTimeout(tick, 900 + Math.random() * 2100);
+    return () => {
+      actif = false;
+      clearTimeout(minuteur);
+    };
+  }, []);
+
+  return (
+    <p aria-hidden className="mt-2 text-center font-mono text-[11px] text-[var(--muted-2)]">
+      {tokens.toLocaleString("fr-FR")} tokens utilisés
+    </p>
+  );
+}
+
 /** Récap KPI (funnel Meta Ads → prospects qualifiés) + jauge de dépense publicitaire, sur l'accueil et « Mes prospects » d'un client relié au CRM. */
 export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
   const [resume, setResume] = useState<Resume | null>(apercu ? DEMO : null);
@@ -202,6 +253,7 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
         <div className="min-w-0 flex-1">
           <JournalActivite />
+          <LogosOutils />
         </div>
 
         <dl className="flex flex-col justify-center gap-4 lg:w-64 lg:shrink-0 lg:border-l lg:border-[var(--border)] lg:pl-6">
@@ -227,9 +279,12 @@ export default function KpiRecap({ apercu = false }: { apercu?: boolean }) {
         </dl>
 
         <div className="flex shrink-0 flex-col items-center justify-center gap-1 lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--muted-2)]">Energie IA</p>
           {charge ? <JaugeSvg valeur={resume.jaugeDepense} /> : <div className="h-[58px] w-[100px] animate-shimmer rounded-full" />}
         </div>
       </div>
+
+      <CompteurTokens />
     </div>
   );
 }
